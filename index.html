@@ -1,0 +1,87 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Photobooth Complet</title>
+<style>
+  body { font-family: Arial; text-align: center; background: #fafafa; padding: 20px; }
+  video, canvas { width: 100%; max-width: 400px; border-radius: 12px; }
+  button { padding: 12px 20px; margin: 10px; font-size: 18px; border: none; border-radius: 10px; background: #007bff; color: white; }
+  #countdown { font-size: 50px; font-weight: bold; color: red; }
+  .filters button { background: #555; }
+</style>
+</head>
+<body>
+
+<h1>Photobooth Complet</h1>
+
+<div id="countdown"></div>
+
+<video id="video" autoplay playsinline></video>
+<canvas id="canvas"></canvas>
+
+<div>
+  <button id="timer">Minuteur (3s)</button>
+  <button id="capture">Prendre la photo</button>
+</div>
+
+<div class="filters">
+  <button onclick="setFilter('none')">Normal</button>
+  <button onclick="setFilter('grayscale(100%)')">Noir & Blanc</button>
+  <button onclick="setFilter('sepia(80%)')">Vintage</button>
+  <button onclick="setFilter('contrast(150%)')">Contrast+</button>
+</div>
+
+<a id="downloadLink" style="display:none;" download="photo.png">Télécharger la photo</a>
+
+<script>
+let filter = "none";
+function setFilter(f) { filter = f; }
+
+const video = document.getElementById("video");
+const canvas = document.getElementById("canvas");
+const countdown = document.getElementById("countdown");
+const downloadLink = document.getElementById("downloadLink");
+
+navigator.mediaDevices.getUserMedia({ video: true }).then(stream => {
+    video.srcObject = stream;
+});
+
+document.getElementById("timer").addEventListener("click", () => {
+    let t = 3;
+    countdown.innerHTML = t;
+    const interval = setInterval(() => {
+        t--;
+        countdown.innerHTML = t;
+        if (t === 0) {
+            clearInterval(interval);
+            countdown.innerHTML = "";
+            takePhoto();
+        }
+    }, 1000);
+});
+
+document.getElementById("capture").addEventListener("click", takePhoto);
+
+function takePhoto() {
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext("2d");
+    ctx.filter = filter;
+    ctx.drawImage(video, 0, 0);
+
+    const frame = new Image();
+    frame.src = "frame.png";
+    frame.onload = () => {
+        ctx.drawImage(frame, 0, 0, canvas.width, canvas.height);
+        const dataURL = canvas.toDataURL("image/png");
+        downloadLink.href = dataURL;
+        downloadLink.style.display = "inline-block";
+    };
+}
+</script>
+
+</body>
+</html>
